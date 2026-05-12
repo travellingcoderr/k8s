@@ -1,0 +1,69 @@
+# Default values for helloworld.
+# Override any of these with --set flags or a custom values.yaml.
+
+image:
+  repository: myrepo/helloworld
+  tag: v1.0.0
+  pullPolicy: IfNotPresent
+
+replicaCount: 3
+
+# Hostname for the Ingress/VirtualServer
+hostname: hello.example.com
+
+# Pick "virtualserver" (F5 NGINX CRD) or "ingress" (standard Kubernetes Ingress)
+ingress:
+  type: virtualserver
+  className: nginx
+  clusterIssuer: letsencrypt-prod
+  tlsSecretName: helloworld-tls
+
+config:
+  greeting: "Hello"
+  logLevel: "info"
+
+# Secrets - in production, manage these with Sealed Secrets / External Secrets / SOPS
+secrets:
+  apiKey: "CHANGE-ME"
+  dbPassword: "CHANGE-ME"
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 20
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 2
+
+networkPolicy:
+  enabled: true
+  # Namespace where the F5 NGINX Ingress Controller runs
+  ingressControllerNamespace: nginx-ingress
+
+serviceAccount:
+  create: true
+  name: helloworld
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL

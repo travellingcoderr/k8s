@@ -1,0 +1,37 @@
+# OPTIONAL - F5 NGINX Ingress Controller Policy for JWT validation at the edge.
+# Uncomment the policies block in 06a-virtualserver.yaml to enable.
+# Requires the F5 NGINX Ingress Controller (not the community ingress-nginx).
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: jwks-secret
+  namespace: helloworld
+type: nginx.org/jwk
+stringData:
+  # Replace with your IdP's JWKS JSON (from /.well-known/jwks.json).
+  # This is a placeholder structure - get real keys from your Okta/Auth0/Cognito/Keycloak.
+  jwk: |
+    {
+      "keys": [
+        {
+          "kty": "RSA",
+          "kid": "REPLACE-WITH-REAL-KEY-ID",
+          "use": "sig",
+          "alg": "RS256",
+          "n": "REPLACE-WITH-REAL-MODULUS",
+          "e": "AQAB"
+        }
+      ]
+    }
+---
+apiVersion: k8s.nginx.org/v1
+kind: Policy
+metadata:
+  name: jwt-auth
+  namespace: helloworld
+spec:
+  jwt:
+    realm: helloworld
+    secret: jwks-secret
+    token: $http_authorization   # extract from "Authorization: Bearer <token>"

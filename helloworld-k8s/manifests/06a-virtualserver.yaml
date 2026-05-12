@@ -1,0 +1,36 @@
+# F5 NGINX Ingress Controller native resource.
+# Use this if you've installed the F5 controller (recommended for new projects).
+# If you prefer the standard Ingress resource, use 06b-ingress.yaml instead.
+apiVersion: k8s.nginx.org/v1
+kind: VirtualServer
+metadata:
+  name: helloworld
+  namespace: helloworld
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  host: hello.example.com   # CHANGE ME to your real domain
+  tls:
+    secret: helloworld-tls   # cert-manager will create/manage this
+    redirect:
+      enable: true           # 301 redirect HTTP -> HTTPS
+      code: 301
+  upstreams:
+    - name: helloworld
+      service: helloworld
+      port: 80
+      lb-method: round_robin
+      max-fails: 3
+      fail-timeout: 10s
+      keepalive: 32
+      # healthCheck is NGINX Plus only - remove this block on OSS edition
+      # healthCheck:
+      #   enable: true
+      #   path: /healthz
+      #   interval: 10s
+      #   fails: 3
+      #   passes: 2
+  routes:
+    - path: /
+      action:
+        pass: helloworld

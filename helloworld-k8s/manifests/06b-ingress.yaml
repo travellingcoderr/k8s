@@ -1,0 +1,31 @@
+# Standard Kubernetes Ingress - works with the F5 NGINX Ingress Controller
+# and most other controllers. Use this OR 06a-virtualserver.yaml, not both.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: helloworld
+  namespace: helloworld
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    # F5 NGINX Ingress Controller annotations use the nginx.org/ prefix
+    nginx.org/proxy-connect-timeout: "10s"
+    nginx.org/proxy-read-timeout: "30s"
+    nginx.org/proxy-send-timeout: "30s"
+    nginx.org/redirect-to-https: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - hello.example.com   # CHANGE ME
+      secretName: helloworld-tls
+  rules:
+    - host: hello.example.com   # CHANGE ME
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: helloworld
+                port:
+                  number: 80

@@ -1,0 +1,12 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: helloworld
+  namespace: helloworld
+spec:
+  # With 3 replicas and minAvailable: 2, only 1 pod can be voluntarily
+  # evicted at a time (during node drains, cluster upgrades, etc).
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: helloworld

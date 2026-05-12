@@ -1,0 +1,57 @@
+{{- if eq .Values.ingress.type "virtualserver" }}
+apiVersion: k8s.nginx.org/v1
+kind: VirtualServer
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "helloworld.labels" . | nindent 4 }}
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.ingress.clusterIssuer | quote }}
+spec:
+  host: {{ .Values.hostname }}
+  tls:
+    secret: {{ .Values.ingress.tlsSecretName }}
+    redirect:
+      enable: true
+      code: 301
+  upstreams:
+    - name: {{ .Release.Name }}
+      service: {{ .Release.Name }}
+      port: 80
+      lb-method: round_robin
+      max-fails: 3
+      fail-timeout: 10s
+      keepalive: 32
+  routes:
+    - path: /
+      action:
+        pass: {{ .Release.Name }}
+{{- else if eq .Values.ingress.type "ingress" }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "helloworld.labels" . | nindent 4 }}
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.ingress.clusterIssuer | quote }}
+    nginx.org/proxy-read-timeout: "30s"
+    nginx.org/redirect-to-https: "true"
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  tls:
+    - hosts:
+        - {{ .Values.hostname }}
+      secretName: {{ .Values.ingress.tlsSecretName }}
+  rules:
+    - host: {{ .Values.hostname }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Release.Name }}
+                port:
+                  number: 80
+{{- end }}
